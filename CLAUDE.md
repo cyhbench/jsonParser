@@ -10,12 +10,16 @@
 
 ## 安全規則
 - `showError()` 中錯誤訊息必須用 `esc()` 做 HTML 跳脫，防止 XSS
-- `highlightJSON()` 的 regex match 結果已透過 `esc()` 跳脫，維持此做法
+- `highlightJSON()` 先對整段 `esc()` 再用 regex 上色，維持此做法：只跳脫 match 時，regex 沒匹配到的片段會以原始 HTML 進 innerHTML（v0.3.0 的 XSS）
+- regex 字面量裡的 `\\u`、`\\[^u]`、`[^\\"]` 要保留雙反斜線，少一個就無法匹配含跳脫字元的字串
 
 ## 已知風險與對策
 | 風險 | 對策 |
 |------|------|
 | XSS via e.message | showError 中用 esc() 包裹 |
+| XSS via 含跳脫字元的字串（regex 沒匹配的片段） | highlightJSON 先 esc() 整段再上色 |
+| 超過 2^53 的整數被改值 | JSON.parse reviver 用 JSON.rawJSON(ctx.source) 保留原文 |
+| 清除後重新整理舊內容又回來 | 清除時直接 saveDraft()（程式改 value 不觸發 input 事件） |
 | localStorage QuotaExceededError | saveDraft 包在 try/catch 內靜默忽略 |
 | 手機自動修正 JSON | textarea 加 autocorrect="off" autocapitalize="off" spellcheck="false" |
 | debounce timer 污染 function 物件 | 使用外部 let saveDraftTimer 變數 |

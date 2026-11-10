@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JSON Parser v0.3.0</title>
-<meta name="version" content="0.3.0">
+<title>JSON Parser v0.4.0</title>
+<meta name="version" content="0.4.0">
 <style>
   * { box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #e2e8f0; }
@@ -31,7 +31,7 @@
 </style>
 </head>
 <body>
-  <h1>JSON Parser <span class="badge">v0.3.0</span></h1>
+  <h1>JSON Parser <span class="badge">v0.4.0</span></h1>
   <textarea id="input" placeholder="在此貼上 JSON 內容..."
     autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
   <div class="toolbar">
@@ -54,12 +54,15 @@ let lastParseOk = false;
 
 function commonHints(msg) {
   const hints = [];
-  if (msg.includes('Unexpected token') || msg.includes("Unexpected")) {
+  // Chrome 117+ 對單引號、物件結尾多逗號回報的是 "Expected ... property name"，不含 Unexpected
+  if (/unexpected|property name|single quote/i.test(msg)) {
     hints.push('可能使用了單引號（JSON 只接受雙引號 "）');
     hints.push('可能有多餘的逗號（trailing comma）');
     hints.push('注意是否有缺少的 } 或 ]');
+  } else if (/expected ',' or|end of data/i.test(msg)) {
+    hints.push('可能缺少逗號，或缺少 } 或 ]');
   }
-  if (msg.includes('Unterminated')) {
+  if (/unterminated/i.test(msg)) {
     hints.push('字串沒有正確關閉，檢查是否有遺漏的雙引號 "');
   }
   return hints;
@@ -79,8 +82,10 @@ function showError(e) {
   copyBtn.style.display = 'none';
 }
 
+// 先跳脫整段再上色：regex 沒匹配到的片段也不會以原始 HTML 進 innerHTML
+// （跳脫後只多出 &lt; 這類 entity，不含數字或 true/false/null，不會被誤上色）
 function highlightJSON(jsonStr) {
-  return jsonStr.replace(/("(\u[\da-fA-F]{4}|\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match) {
+  return esc(jsonStr).replace(/("(\\u[\da-fA-F]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match) {
     let cls = 'num';
     if (/^"/.test(match)) {
       cls = /:$/.test(match) ? 'key' : 'str';
@@ -89,9 +94,14 @@ function highlightJSON(jsonStr) {
     } else if (/null/.test(match)) {
       cls = 'null';
     }
-    return '<span class="' + cls + '">' + esc(match) + '</span>';
+    return '<span class="' + cls + '">' + match + '</span>';
   });
 }
+
+// 數字照原文輸出，超過 2^53 的整數（常見於 ID）不會被改值；不支援 JSON.rawJSON 的瀏覽器維持原行為
+const keepRawNumbers = typeof JSON.rawJSON === 'function'
+  ? (k, v, ctx) => (typeof v === 'number' ? JSON.rawJSON(ctx.source) : v)
+  : undefined;
 
 function doParse(mode) {
   const txt = input.value.trim();
@@ -99,7 +109,7 @@ function doParse(mode) {
   result.innerHTML = '';
   if (!txt) { result.textContent = ''; return false; }
   try {
-    const parsed = JSON.parse(txt);
+    const parsed = JSON.parse(txt, keepRawNumbers);
     const jsonStr = mode === 'minify' ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2);
     result.innerHTML = highlightJSON(jsonStr);
     result.classList.add('success');
@@ -142,6 +152,9 @@ clearBtn.addEventListener('click', () => {
   result.innerHTML = '';
   copyBtn.style.display = 'none';
   lastParseOk = false;
+  // 程式改 input.value 不會觸發 input 事件，要自己清掉草稿，否則重新整理後舊內容又回來
+  clearTimeout(saveDraftTimer);
+  saveDraft();
   input.focus();
 });
 

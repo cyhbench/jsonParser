@@ -26,12 +26,13 @@ git push origin main
 
 ## 版本
 
-目前版本：**v0.3.0**
+目前版本：**v0.4.0**
 
 ## Changelog
 
 | 版本 | 日期 | 異動 |
 |------|------|------|
+| v0.4.0 | 2026-11-10 | 修復 XSS（含跳脫字元的字串會讓未跳脫 HTML 進結果）、修正 highlight regex 少反斜線導致含 `\"`、`\n` 的字串上色錯誤、大整數保留原文不再失準（需瀏覽器支援 JSON.rawJSON）、錯誤提示支援 Chrome 新版訊息、清除時一併清掉草稿 |
 | v0.3.0 | 2026-04-01 | 修復 XSS（e.message 改用 esc() 跳脫）、移除無效 innerHTML+=''、localStorage 加 QuotaExceededError 保護、saveDraft debounce 改用外部 timer 變數、textarea 加 autocorrect/autocapitalize/spellcheck 屬性 |
 | v0.2.0 | 2026-04-01 | 加語法高亮、壓縮按鈕、錯誤提示、localStorage、修復複製 bug |
 | v0.1.0 | 2026-03-22 | 初始版本（格式化解折 + 複製 + Ctrl+Enter） |
