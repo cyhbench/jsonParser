@@ -83,7 +83,6 @@ function showError(e) {
 }
 
 // 先跳脫整段再上色：regex 沒匹配到的片段也不會以原始 HTML 進 innerHTML
-// （跳脫後只多出 &lt; 這類 entity，不含數字或 true/false/null，不會被誤上色）
 function highlightJSON(jsonStr) {
   return esc(jsonStr).replace(/("(\\u[\da-fA-F]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match) {
     let cls = 'num';
@@ -167,7 +166,6 @@ function saveDraft() {
   try {
     localStorage.setItem(STORAGE_KEY, input.value);
   } catch (e) {
-    // QuotaExceededError — 超出 localStorage 限制時靜默忽略
   }
 }
 let saveDraftTimer;
